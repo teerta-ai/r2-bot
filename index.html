@@ -2,173 +2,407 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Inventaris Kendaraan Roda 2</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 14px; background: var(--tg-theme-bg-color, #f4f4f5); color: var(--tg-theme-text-color, #111); font-size: 14px; }
-    h3, h4 { margin: 14px 0 6px; }
-    label { display: block; font-weight: 600; margin-top: 8px; font-size: 12px; }
-    input, select, textarea, button { width: 100%; padding: 9px; margin-top: 4px; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 13px; }
-    textarea { resize: vertical; min-height: 54px; }
-    button { background: var(--tg-theme-button-color, #2481cc); color: var(--tg-theme-button-text-color, #fff); border: none; font-weight: bold; margin-top: 12px; cursor: pointer; }
-    button:disabled { opacity: 0.6; }
-    .section { background: var(--tg-theme-secondary-bg-color, #fff); padding: 12px; border-radius: 10px; margin-bottom: 12px; border: 1px solid #e4e4e7; }
-    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; background: #e0f2fe; color: #0369a1; }
-    .badge.warn { background: #fee2e2; color: #b91c1c; }
+    :root {
+      --primary: var(--tg-theme-button-color, #0f766e);
+      --primary-text: var(--tg-theme-button-text-color, #ffffff);
+      --bg: var(--tg-theme-secondary-bg-color, #f1f5f9);
+      --card: var(--tg-theme-bg-color, #ffffff);
+      --text: var(--tg-theme-text-color, #1e293b);
+      --muted: var(--tg-theme-hint-color, #64748b);
+      --border: #cbd5e1;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); margin: 0; padding: 12px; }
+    .container { max-width: 960px; margin: 0 auto; }
+    .header { background: var(--primary); color: var(--primary-text); padding: 16px 20px; border-radius: 12px 12px 0 0; }
+    .header h1 { margin: 0; font-size: 1.25rem; }
+    .header p { margin: 4px 0 0; font-size: 0.85rem; opacity: 0.9; }
+    .card { background: var(--card); padding: 18px; border-radius: 0 0 12px 12px; box-shadow: 0 2px 6px rgb(0 0 0 / 0.08); margin-bottom: 18px; }
+    .card-standalone { border-radius: 12px; }
+    h2 { font-size: 1rem; color: var(--primary); border-bottom: 1px solid var(--border); padding-bottom: 6px; margin-top: 20px; margin-bottom: 14px; }
+    h2:first-child { margin-top: 0; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
+    .form-group { display: flex; flex-direction: column; }
+    label { font-size: 0.82rem; font-weight: 600; margin-bottom: 5px; }
+    label span.req { color: var(--danger); }
+    input, select {
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      background: var(--card);
+      color: var(--text);
+    }
+    input:focus, select:focus { outline: none; border-color: var(--primary); }
+    .btn {
+      background: var(--primary);
+      color: var(--primary-text);
+      border: none;
+      padding: 13px 20px;
+      font-size: 1rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 20px;
+      width: 100%;
+    }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .status-bar { padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; font-size: 0.85rem; display: none; }
+    .status-loading { display: block; background: #e0f2fe; color: #0369a1; }
+    .status-success { display: block; background: #dcfce7; color: #15803d; }
+    .status-error { display: block; background: #fee2e2; color: #b91c1c; }
+    .table-wrap { overflow-x: auto; margin-top: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    th, td { border: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
+    th { background: var(--bg); font-weight: 600; }
   </style>
 </head>
 <body>
-  <h3>Form Pemeriksaan Kendaraan Roda 2</h3>
-  <form id="formAset">
-    <div class="section">
-      <h4>1. Identitas Aset & Lokasi</h4>
-      <label>RO/Area/Unit Kerja *</label>
-      <input name="ro_area_unit" placeholder="Contoh: RO I / Area Banda Aceh / KCP Laksamana Malahayati" required />
 
-      <label>No. Aset *</label>
-      <input name="no_aset" placeholder="Contoh: FA-123456 atau Sewa" required />
+<div class="container">
+  <div class="header">
+    <h1>Inventaris Kendaraan Roda 2</h1>
+    <p id="userGreeting">Form Pemeriksaan & Pendataan Aset</p>
+  </div>
 
-      <label>No. Polisi *</label>
-      <input name="no_polisi" placeholder="Contoh: BL 1234 XX" required />
+  <div class="card">
+    <div id="statusBar" class="status-bar status-loading">Memuat data dari Google Sheets...</div>
 
-      <label>Merek/Tipe/Tahun *</label>
-      <input name="merek_tipe_tahun" placeholder="Contoh: Honda Supra X 125 / 2021" required />
+    <form id="r2Form">
+      <!-- 1. Identitas Aset & Lokasi -->
+      <h2>1. Identitas Aset & Lokasi</h2>
+      <div class="grid">
+        <div class="form-group">
+          <label for="area">Area <span class="req">*</span></label>
+          <select id="area" required>
+            <option value="">-- Pilih Area --</option>
+          </select>
+        </div>
 
-      <label>No. Rangka dan No. Mesin *</label>
-      <textarea name="no_rangka_mesin" placeholder="Salin sesuai fisik & dokumen (tulis jika tidak terbaca)" required></textarea>
+        <div class="form-group">
+          <label for="outlet">Outlet / Unit Kerja <span class="req">*</span></label>
+          <select id="outlet" required>
+            <option value="">-- Pilih Area Terlebih Dahulu --</option>
+          </select>
+        </div>
 
-      <label>Lokasi Aktual *</label>
-      <input name="lokasi_aktual" placeholder="Contoh: KCP Gambir, ruang parkir belakang" required />
+        <div class="form-group">
+          <label for="no_aset">No. Aset <span class="req">*</span></label>
+          <input type="text" id="no_aset" placeholder="Masukkan Nomor Aset" required />
+        </div>
 
-      <label>PIC/Pengguna *</label>
-      <input name="pic_pengguna" placeholder="Nama, jabatan, unit kerja" required />
+        <div class="form-group">
+          <label for="no_pol">No. Polisi <span class="req">*</span></label>
+          <input type="text" id="no_pol" list="list_nopol" placeholder="Ketik atau pilih No. Polisi" required autocomplete="off" />
+          <datalist id="list_nopol"></datalist>
+        </div>
+
+        <div class="form-group">
+          <label for="merk_tipe">Merek / Tipe <span class="req">*</span></label>
+          <input type="text" id="merk_tipe" placeholder="Otomatis / Manual" required />
+        </div>
+
+        <div class="form-group">
+          <label for="tahun">Tahun <span class="req">*</span></label>
+          <input type="text" id="tahun" placeholder="Contoh: 2021" required />
+        </div>
+
+        <div class="form-group">
+          <label for="no_rangka">No. Rangka <span class="req">*</span></label>
+          <input type="text" id="no_rangka" placeholder="Otomatis / Manual" required />
+        </div>
+
+        <div class="form-group">
+          <label for="no_mesin">No. Mesin <span class="req">*</span></label>
+          <input type="text" id="no_mesin" placeholder="Otomatis / Manual" required />
+        </div>
+
+        <div class="form-group">
+          <label for="lokasi_aktual">Lokasi Aktual <span class="req">*</span></label>
+          <input type="text" id="lokasi_aktual" placeholder="Lokasi kendaraan saat ini" required />
+        </div>
+
+        <div class="form-group">
+          <label for="pic_user">PIC / Pengguna <span class="req">*</span></label>
+          <input type="text" id="pic_user" placeholder="Nama lengkap pengguna" required />
+        </div>
+
+        <div class="form-group">
+          <label for="jab_user">Jabatan Pengguna <span class="req">*</span></label>
+          <input type="text" id="jab_user" placeholder="Jabatan PIC/Pengguna" required />
+        </div>
+      </div>
+
+      <!-- 2. Kepemilikan, Utilisasi & Kondisi -->
+      <h2>2. Kepemilikan, Utilisasi & Kondisi</h2>
+      <div class="grid">
+        <div class="form-group">
+          <label for="status_kepemilikan">Status Kepemilikan <span class="req">*</span></label>
+          <select id="status_kepemilikan" required>
+            <option value="">-- Pilih Status Kepemilikan --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="status_penggunaan">Status Penggunaan <span class="req">*</span></label>
+          <select id="status_penggunaan" required>
+            <option value="">-- Pilih Status Penggunaan --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="kondisi_fisik">Kondisi Fisik & Fungsi <span class="req">*</span></label>
+          <select id="kondisi_fisik" required>
+            <option value="">-- Pilih Kondisi Fisik --</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- 3. Legalitas & Kesesuaian Data -->
+      <h2>3. Legalitas & Kesesuaian Data</h2>
+      <div class="grid">
+        <div class="form-group">
+          <label for="status_stnk">Status STNK <span class="req">*</span></label>
+          <select id="status_stnk" required>
+            <option value="">-- Pilih Status STNK --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="tgl_jt_pajak">Tanggal Jatuh Tempo Pajak <span class="req">*</span></label>
+          <input type="date" id="tgl_jt_pajak" required />
+        </div>
+
+        <div class="form-group">
+          <label for="status_bpkb">Status / Posisi BPKB <span class="req">*</span></label>
+          <select id="status_bpkb" required>
+            <option value="">-- Pilih Posisi BPKB --</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="kesesuaian_data_fisik">Kesesuaian Data-Fisik <span class="req">*</span></label>
+          <select id="kesesuaian_data_fisik" required>
+            <option value="">-- Pilih Kesesuaian --</option>
+          </select>
+        </div>
+      </div>
+
+      <button type="submit" id="submitBtn" class="btn">Simpan ke Google Sheets</button>
+    </form>
+  </div>
+
+  <!-- Rekap Terinput -->
+  <div class="card card-standalone">
+    <h2>Rekap Terinput (<span id="totalCount">0</span> Unit)</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th>
+            <th>Tanggal Update</th>
+            <th>Area</th>
+            <th>Outlet</th>
+            <th>No. Polisi</th>
+            <th>Merek/Tipe</th>
+            <th>PIC/Pengguna</th>
+            <th>Status</th>
+            <th>Kondisi</th>
+            <th>Kesesuaian</th>
+          </tr>
+        </thead>
+        <tbody id="rekapBody">
+          <tr><td colspan="10" style="text-align:center;">Memuat data dari Google Sheets...</td></tr>
+        </tbody>
+      </table>
     </div>
+  </div>
+</div>
 
-    <div class="section">
-      <h4>2. Kepemilikan, Utilisasi & Kondisi</h4>
-      <label>Status Kepemilikan *</label>
-      <input name="status_kepemilikan" placeholder="Milik Bank atau Sewa - [vendor] - berakhir [tanggal]" required />
+<script>
+  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxZbh_c7a9p0VzPAz26OIZxb8vOSJ1Ba2OYp_ia8lL_vSb_jeNsze8WcDoTDJAOiVfhRQ/exec';
 
-      <label>Status Penggunaan *</label>
-      <select name="status_penggunaan" required>
-        <option value="Aktif">Aktif</option>
-        <option value="Idle">Idle</option>
-        <option value="Dalam Perbaikan">Dalam Perbaikan</option>
-        <option value="Rusak">Rusak</option>
-        <option value="Tidak Ditemukan">Tidak Ditemukan</option>
-        <option value="Lainnya">Lainnya</option>
-      </select>
-
-      <label>Frekuensi/Utilisasi *</label>
-      <input name="frekuensi_utilisasi" placeholder="Contoh: Harian, rata-rata 20 hari/bulan" required />
-
-      <label>Kondisi Fisik & Fungsi *</label>
-      <textarea name="kondisi_fisik_fungsi" placeholder="Contoh: Baik / Rusak berat - mesin tidak dapat dihidupkan" required></textarea>
-    </div>
-
-    <div class="section">
-      <h4>3. Legalitas, Kesesuaian & Tindak Lanjut</h4>
-      <label>STNK/Pajak/BPKB *</label>
-      <textarea name="stnk_pajak_bpkb" placeholder="Contoh: STNK ada; pajak s.d. 10-10-2027; BPKB di Kanpus" required></textarea>
-
-      <label>Kesesuaian Data-Fisik *</label>
-      <select name="kesesuaian_data_fisik" required>
-        <option value="Sesuai">Sesuai</option>
-        <option value="Tidak Sesuai">Tidak Sesuai</option>
-      </select>
-
-      <label>Masalah/Temuan</label>
-      <textarea name="masalah_temuan" placeholder="Contoh: Pajak terlambat; pindah lokasi tanpa mutasi data"></textarea>
-
-      <label>Rekomendasi Tindak Lanjut *</label>
-      <select name="rekomendasi_tindak_lanjut" required>
-        <option value="Tetap digunakan">Tetap digunakan</option>
-        <option value="Perbaikan">Perbaikan</option>
-        <option value="Relokasi">Relokasi</option>
-        <option value="Penertiban data/dokumen">Penertiban data/dokumen</option>
-        <option value="Klaim asuransi">Klaim asuransi</option>
-        <option value="Pelepasan">Pelepasan</option>
-        <option value="Penggantian">Penggantian</option>
-        <option value="Penelusuran">Penelusuran</option>
-      </select>
-
-      <label>Dokumen Pendukung</label>
-      <input name="dokumen_pendukung" placeholder="Contoh: Foto, BA kerusakan, estimasi bengkel, STNK" />
-
-      <label>Target & PIC Tindak Lanjut</label>
-      <input name="target_pic_tindak_lanjut" placeholder="Contoh: 15 Januari 2027 - Operation Manager Area" />
-
-      <button type="submit" id="btnSubmit">Simpan ke Google Sheets</button>
-    </div>
-  </form>
-
-  <h3>Rekap Terinput (<span id="totalData">0</span> Unit)</h3>
-  <div id="listAset">Memuat data dari Google Sheets...</div>
-
-  <script>
-    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbywWzjGBxrqKfZwDRQWXAu-vsu3apSZbfmcqIa5MNg-iJzpFOgDjMOUn0AAXYj1DuicQw/exec';
-    const tg = window.Telegram?.WebApp;
-    if (tg) {
-      tg.ready();
-      tg.expand();
+  // Inisialisasi Telegram WebApp
+  const tg = window.Telegram?.WebApp;
+  if (tg) {
+    tg.ready();
+    tg.expand();
+    const user = tg.initDataUnsafe?.user;
+    if (user?.first_name) {
+      document.getElementById('userGreeting').textContent = `Petugas: ${user.first_name} ${user.last_name || ''}`.trim();
     }
+  }
 
-    const notify = (msg) => tg ? tg.showAlert(msg) : alert(msg);
+  let lookupR2 = [];
+  let lookupOutlet = [];
 
-    async function loadData() {
-      try {
-        const res = await fetch(SCRIPT_URL);
-        const json = await res.json();
-        const rows = json.data || [];
-        document.getElementById('totalData').textContent = rows.length;
-        document.getElementById('listAset').innerHTML = rows.slice().reverse().map((m) => `
-          <div class="section">
-            <div>
-              <strong>#${m.no} ${m.no_polisi}</strong> — ${m.merek_tipe_tahun}
-              <span class="badge ${m.kesesuaian_data_fisik === 'Tidak Sesuai' ? 'warn' : ''}">${m.kesesuaian_data_fisik}</span>
-            </div>
-            <small><b>Unit:</b> ${m.ro_area_unit} | <b>Aset:</b> ${m.no_aset}</small><br/>
-            <small><b>Lokasi Aktual:</b> ${m.lokasi_aktual} | <b>PIC:</b> ${m.pic_pengguna}</small><br/>
-            <small><b>Status:</b> ${m.status_penggunaan} (${m.status_kepemilikan})</small><br/>
-            <small><b>Tindak Lanjut:</b> ${m.rekomendasi_tindak_lanjut} (${m.target_pic_tindak_lanjut})</small>
-          </div>
-        `).join('') || 'Belum ada data kendaraan.';
-      } catch (err) {
-        document.getElementById('listAset').textContent = 'Gagal memuat data: ' + err.message;
-      }
-    }
+  const statusBar = document.getElementById('statusBar');
+  const form = document.getElementById('r2Form');
+  const submitBtn = document.getElementById('submitBtn');
 
-    document.getElementById('formAset').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      const btn = document.getElementById('btnSubmit');
-      btn.disabled = true;
-      btn.textContent = 'Menyimpan...';
+  function showStatus(msg, type) {
+    statusBar.textContent = msg;
+    statusBar.className = 'status-bar status-' + type;
+  }
 
-      const data = Object.fromEntries(new FormData(e.target));
-      try {
-        const res = await fetch(SCRIPT_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(data)
-        });
-        const result = await res.json();
-        if (result.status === 'saved') {
-          e.target.reset();
-          notify('Data kendaraan berhasil tersimpan ke Google Sheets!');
-          loadData();
-        } else {
-          notify('Respon tidak terduga dari server.');
-        }
-      } catch (err) {
-        notify('Gagal mengirim data: ' + err.message);
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Simpan ke Google Sheets';
-      }
+  function populateSelect(selectId, items, placeholder = '-- Pilih --') {
+    const el = document.getElementById(selectId);
+    el.innerHTML = `<option value="">${placeholder}</option>`;
+    (items || []).forEach(val => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      opt.textContent = val;
+      el.appendChild(opt);
     });
+  }
 
-    loadData();
-  </script>
+  async function loadInitialData() {
+    showStatus('Memuat data dari Google Sheets...', 'loading');
+    try {
+      const res = await fetch(SCRIPT_URL);
+      const json = await res.json();
+      if (json.status !== 'ok') throw new Error('Gagal memuat data');
+
+      lookupR2 = json.lookups?.r2 || [];
+      lookupOutlet = json.lookups?.outlet || [];
+      const params = json.lookups?.parameter || {};
+
+      const uniqueAreas = [...new Set(lookupOutlet.map(o => o.area).filter(Boolean))];
+      populateSelect('area', uniqueAreas, '-- Pilih Area --');
+
+      const datalist = document.getElementById('list_nopol');
+      datalist.innerHTML = '';
+      lookupR2.forEach(item => {
+        if (item.no_pol) {
+          const opt = document.createElement('option');
+          opt.value = item.no_pol;
+          datalist.appendChild(opt);
+        }
+      });
+
+      populateSelect('status_kepemilikan', params.status_kepemilikan, '-- Pilih Status Kepemilikan --');
+      populateSelect('status_penggunaan', params.status_penggunaan, '-- Pilih Status Penggunaan --');
+      populateSelect('kondisi_fisik', params.kondisi_fisik, '-- Pilih Kondisi Fisik --');
+      populateSelect('status_stnk', params.status_stnk, '-- Pilih Status STNK --');
+      populateSelect('status_bpkb', params.status_bpkb, '-- Pilih Posisi BPKB --');
+      populateSelect('kesesuaian_data_fisik', params['kesesuaian data-fisik'], '-- Pilih Kesesuaian --');
+
+      renderTable(json.data || []);
+      statusBar.style.display = 'none';
+    } catch (err) {
+      console.error(err);
+      showStatus('Gagal memuat data dari Google Sheets.', 'error');
+    }
+  }
+
+  document.getElementById('area').addEventListener('change', function () {
+    const selectedArea = this.value;
+    const filteredOutlets = lookupOutlet
+      .filter(o => o.area === selectedArea)
+      .map(o => o.outlet);
+    populateSelect('outlet', filteredOutlets, selectedArea ? '-- Pilih Outlet --' : '-- Pilih Area Terlebih Dahulu --');
+  });
+
+  document.getElementById('no_pol').addEventListener('input', function () {
+    const val = this.value.trim().toUpperCase();
+    const match = lookupR2.find(item => (item.no_pol || '').toUpperCase() === val);
+    if (match) {
+      document.getElementById('merk_tipe').value = match.merk_tipe || '';
+      document.getElementById('tahun').value = match.tahun || '';
+      document.getElementById('no_rangka').value = match.no_rangka || '';
+      document.getElementById('no_mesin').value = match.no_mesin || '';
+    }
+  });
+
+  function renderTable(rows) {
+    const tbody = document.getElementById('rekapBody');
+    document.getElementById('totalCount').textContent = rows.length;
+
+    if (!rows.length) {
+      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Belum ada data terinput.</td></tr>';
+      return;
+    }
+
+    tbody.innerHTML = rows.slice().reverse().map(r => `
+      <tr>
+        <td>${r.no || '-'}</td>
+        <td>${r.tanggal_update || '-'}</td>
+        <td>${r.area || '-'}</td>
+        <td>${r.outlet || '-'}</td>
+        <td><strong>${r.no_pol || '-'}</strong></td>
+        <td>${r.merk_tipe || '-'} (${r.tahun || '-'})</td>
+        <td>${r.pic_user || '-'}</td>
+        <td>${r.status_penggunaan || '-'}</td>
+        <td>${r.kondisi_fisik || '-'}</td>
+        <td>${r.kesesuaian_data_fisik || '-'}</td>
+      </tr>
+    `).join('');
+  }
+
+  form.addEventListener('submit', async function (e) {
+    e.preventDefault();
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Menyimpan...';
+    showStatus('Mengirim data ke Google Sheets...', 'loading');
+
+    const payload = {
+      area: document.getElementById('area').value,
+      outlet: document.getElementById('outlet').value,
+      no_aset: document.getElementById('no_aset').value.trim(),
+      no_pol: document.getElementById('no_pol').value.trim().toUpperCase(),
+      merk_tipe: document.getElementById('merk_tipe').value.trim(),
+      tahun: document.getElementById('tahun').value.trim(),
+      no_rangka: document.getElementById('no_rangka').value.trim(),
+      no_mesin: document.getElementById('no_mesin').value.trim(),
+      lokasi_aktual: document.getElementById('lokasi_aktual').value.trim(),
+      pic_user: document.getElementById('pic_user').value.trim(),
+      jab_user: document.getElementById('jab_user').value.trim(),
+      status_kepemilikan: document.getElementById('status_kepemilikan').value,
+      status_penggunaan: document.getElementById('status_penggunaan').value,
+      kondisi_fisik: document.getElementById('kondisi_fisik').value,
+      status_stnk: document.getElementById('status_stnk').value,
+      tgl_jt_pajak: document.getElementById('tgl_jt_pajak').value,
+      status_bpkb: document.getElementById('status_bpkb').value,
+      kesesuaian_data_fisik: document.getElementById('kesesuaian_data_fisik').value
+    };
+
+    try {
+      const res = await fetch(SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const result = await res.json();
+
+      if (result.status === 'saved') {
+        const msg = `Data berhasil disimpan (No. Urut: ${result.no})!`;
+        showStatus(msg, 'success');
+        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
+        if (tg?.showAlert) tg.showAlert(msg);
+
+        form.reset();
+        populateSelect('outlet', [], '-- Pilih Area Terlebih Dahulu --');
+        await loadInitialData();
+      } else {
+        throw new Error('Respons tidak valid');
+      }
+    } catch (err) {
+      console.error(err);
+      showStatus('Gagal menyimpan data. Silakan coba lagi.', 'error');
+      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Simpan ke Google Sheets';
+    }
+  });
+
+  loadInitialData();
+</script>
+
 </body>
 </html>
