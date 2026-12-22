@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Inventaris Kendaraan Roda 2</title>
+  <script src="https://telegram.org"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, sans-serif; padding: 14px; background: var(--tg-theme-bg-color, #f4f4f5); color: var(--tg-theme-text-color, #111); font-size: 14px; }
+    h3, h4 { margin: 14px 0 6px; }
+    label { display: block; font-weight: 600; margin-top: 8px; font-size: 12px; }
+    input, select, textarea, button { width: 100%; padding: 9px; margin-top: 4px; box-sizing: border-box; border-radius: 6px; border: 1px solid #ccc; font-size: 13px; }
+    textarea { resize: vertical; min-height: 54px; }
+    button { background: var(--tg-theme-button-color, #2481cc); color: var(--tg-theme-button-text-color, #fff); border: none; font-weight: bold; margin-top: 12px; cursor: pointer; }
+    button:disabled { opacity: 0.6; }
+    .section { background: var(--tg-theme-secondary-bg-color, #fff); padding: 12px; border-radius: 10px; margin-bottom: 12px; border: 1px solid #e4e4e7; }
+    .badge { display: inline-block; padding: 2px 7px; border-radius: 4px; font-size: 11px; font-weight: bold; background: #e0f2fe; color: #0369a1; }
+    .badge.warn { background: #fee2e2; color: #b91c1c; }
+  </style>
+</head>
+<body>
+  <h3>Form Pemeriksaan Kendaraan Roda 2</h3>
+  <form id="formAset">
+    <div class="section">
+      <h4>1. Identitas Aset & Lokasi</h4>
+      <label>RO/Area/Unit Kerja *</label>
+      <input name="ro_area_unit" placeholder="Contoh: RO I / Area Banda Aceh / KCP Laksamana Malahayati" required />
+
+      <label>No. Aset *</label>
+      <input name="no_aset" placeholder="Contoh: FA-123456 atau Sewa" required />
+
+      <label>No. Polisi *</label>
+      <input name="no_polisi" placeholder="Contoh: BL 1234 XX" required />
+
+      <label>Merek/Tipe/Tahun *</label>
+      <input name="merek_tipe_tahun" placeholder="Contoh: Honda Supra X 125 / 2021" required />
+
+      <label>No. Rangka dan No. Mesin *</label>
+      <textarea name="no_rangka_mesin" placeholder="Salin sesuai fisik & dokumen (tulis jika tidak terbaca)" required></textarea>
+
+      <label>Lokasi Aktual *</label>
+      <input name="lokasi_aktual" placeholder="Contoh: KCP Gambir, ruang parkir belakang" required />
+
+      <label>PIC/Pengguna *</label>
+      <input name="pic_pengguna" placeholder="Nama, jabatan, unit kerja" required />
+    </div>
+
+    <div class="section">
+      <h4>2. Kepemilikan, Utilisasi & Kondisi</h4>
+      <label>Status Kepemilikan *</label>
+      <input name="status_kepemilikan" placeholder="Milik Bank atau Sewa - [vendor] - berakhir [tanggal]" required />
+
+      <label>Status Penggunaan *</label>
+      <select name="status_penggunaan" required>
+        <option value="Aktif">Aktif</option>
+        <option value="Idle">Idle</option>
+        <option value="Dalam Perbaikan">Dalam Perbaikan</option>
+        <option value="Rusak">Rusak</option>
+        <option value="Tidak Ditemukan">Tidak Ditemukan</option>
+        <option value="Lainnya">Lainnya</option>
+      </select>
+
+      <label>Frekuensi/Utilisasi *</label>
+      <input name="frekuensi_utilisasi" placeholder="Contoh: Harian, rata-rata 20 hari/bulan" required />
+
+      <label>Kondisi Fisik & Fungsi *</label>
+      <textarea name="kondisi_fisik_fungsi" placeholder="Contoh: Baik / Rusak berat - mesin tidak dapat dihidupkan" required></textarea>
+    </div>
+
+    <div class="section">
+      <h4>3. Legalitas, Kesesuaian & Tindak Lanjut</h4>
+      <label>STNK/Pajak/BPKB *</label>
+      <textarea name="stnk_pajak_bpkb" placeholder="Contoh: STNK ada; pajak s.d. 10-10-2027; BPKB di Kanpus" required></textarea>
+
+      <label>Kesesuaian Data-Fisik *</label>
+      <select name="kesesuaian_data_fisik" required>
+        <option value="Sesuai">Sesuai</option>
+        <option value="Tidak Sesuai">Tidak Sesuai</option>
+      </select>
+
+      <label>Masalah/Temuan</label>
+      <textarea name="masalah_temuan" placeholder="Contoh: Pajak terlambat; pindah lokasi tanpa mutasi data"></textarea>
+
+      <label>Rekomendasi Tindak Lanjut *</label>
+      <select name="rekomendasi_tindak_lanjut" required>
+        <option value="Tetap digunakan">Tetap digunakan</option>
+        <option value="Perbaikan">Perbaikan</option>
+        <option value="Relokasi">Relokasi</option>
+        <option value="Penertiban data/dokumen">Penertiban data/dokumen</option>
+        <option value="Klaim asuransi">Klaim asuransi</option>
+        <option value="Pelepasan">Pelepasan</option>
+        <option value="Penggantian">Penggantian</option>
+        <option value="Penelusuran">Penelusuran</option>
+      </select>
+
+      <label>Dokumen Pendukung</label>
+      <input name="dokumen_pendukung" placeholder="Contoh: Foto, BA kerusakan, estimasi bengkel, STNK" />
+
+      <label>Target & PIC Tindak Lanjut</label>
+      <input name="target_pic_tindak_lanjut" placeholder="Contoh: 15 Januari 2027 - Operation Manager Area" />
+
+      <button type="submit" id="btnSubmit">Simpan ke Google Sheets</button>
+    </div>
+  </form>
+
+  <h3>Rekap Terinput (<span id="totalData">0</span> Unit)</h3>
+  <div id="listAset">Memuat data dari Google Sheets...</div>
+
+  <script>
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzLaVsHfscD-3qPQ6oGvhITYcHBGyGI4AW3Rak6ma0vAdjVqr8e0rmGeSzUn-YbgaoWrQ/exec';
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    async function loadData() {
+      try {
+        const res = await fetch(SCRIPT_URL);
+        const json = await res.json();
+        const rows = json.data || [];
+        document.getElementById('totalData').textContent = rows.length;
+        document.getElementById('listAset').innerHTML = rows.slice().reverse().map((m) => `
+          <div class="section">
+            <div>
+              <strong>#${m.no} ${m.no_polisi}</strong> — ${m.merek_tipe_tahun}
+              <span class="badge ${m.kesesuaian_data_fisik === 'Tidak Sesuai' ? 'warn' : ''}">${m.kesesuaian_data_fisik}</span>
+            </div>
+            <small><b>Unit:</b> ${m.ro_area_unit} | <b>Aset:</b> ${m.no_aset}</small><br/>
+            <small><b>Lokasi Aktual:</b> ${m.lokasi_aktual} | <b>PIC:</b> ${m.pic_pengguna}</small><br/>
+            <small><b>Status:</b> ${m.status_penggunaan} (${m.status_kepemilikan})</small><br/>
+            <small><b>Tindak Lanjut:</b> ${m.rekomendasi_tindak_lanjut} (${m.target_pic_tindak_lanjut})</small>
+          </div>
+        `).join('') || 'Belum ada data kendaraan.';
+      } catch (err) {
+        document.getElementById('listAset').textContent = 'Gagal memuat data: ' + err.message;
+      }
+    }
+
+    document.getElementById('formAset').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Menyimpan...';
+
+      const data = Object.fromEntries(new FormData(e.target));
+      try {
+        await fetch(SCRIPT_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(data)
+        });
+        e.target.reset();
+        tg.showAlert('Data kendaraan berhasil tersimpan ke Google Sheets!');
+        loadData();
+      } catch (err) {
+        tg.showAlert('Gagal mengirim data: ' + err.message);
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Simpan ke Google Sheets';
+      }
+    });
+
+    loadData();
+  </script>
+</body>
+</html>
