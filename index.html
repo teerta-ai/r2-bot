@@ -124,7 +124,8 @@
 
         <div class="form-group">
           <label for="lokasi_aktual">Lokasi Aktual <span class="req">*</span></label>
-          <input type="text" id="lokasi_aktual" placeholder="Lokasi kendaraan saat ini" required />
+          <input type="text" id="lokasi_aktual" list="list_lokasi_aktual" placeholder="Pilih/ketik lokasi (outlet)" required autocomplete="off" />
+          <datalist id="list_lokasi_aktual"></datalist>
         </div>
 
         <div class="form-group">
@@ -261,6 +262,16 @@
     });
   }
 
+  function populateDatalist(datalistId, items) {
+    const el = document.getElementById(datalistId);
+    el.innerHTML = '';
+    [...new Set((items || []).filter(Boolean))].forEach(val => {
+      const opt = document.createElement('option');
+      opt.value = val;
+      el.appendChild(opt);
+    });
+  }
+
   async function loadInitialData() {
     showStatus('Memuat data dari Google Sheets...', 'loading');
     try {
@@ -274,6 +285,7 @@
 
       const uniqueAreas = [...new Set(lookupOutlet.map(o => o.area).filter(Boolean))];
       populateSelect('area', uniqueAreas, '-- Pilih Area --');
+      populateDatalist('list_lokasi_aktual', lookupOutlet.map(o => o.outlet));
 
       const datalist = document.getElementById('list_nopol');
       datalist.innerHTML = '';
@@ -306,6 +318,7 @@
       .filter(o => o.area === selectedArea)
       .map(o => o.outlet);
     populateSelect('outlet', filteredOutlets, selectedArea ? '-- Pilih Outlet --' : '-- Pilih Area Terlebih Dahulu --');
+    populateDatalist('list_lokasi_aktual', selectedArea ? filteredOutlets : lookupOutlet.map(o => o.outlet));
   });
 
   document.getElementById('no_pol').addEventListener('input', function () {
