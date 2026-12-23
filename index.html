@@ -60,6 +60,15 @@
     table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
     th, td { border: 1px solid var(--border); padding: 8px; text-align: left; white-space: nowrap; }
     th { background: var(--bg); font-weight: 600; }
+    .summary-controls { display: flex; gap: 10px; align-items: end; margin: 8px 0 10px; flex-wrap: wrap; }
+    .summary-controls .form-group { margin-bottom: 0; min-width: 220px; flex: 1; }
+    .summary-meta { font-size: 0.82rem; color: #64748b; margin-bottom: 8px; }
+    .summary-table th, .summary-table td { text-align: center; vertical-align: middle; }
+    .summary-table th:first-child, .summary-table td:first-child { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
+    .summary-table thead th:first-child { background: var(--bg); z-index: 2; }
+    .summary-table .group-head { background: #e2e8f0; font-weight: 700; }
+    .summary-table .total-col, .summary-table .grand-total { font-weight: 700; background: #f8fafc; }
+    .summary-note { font-size: 0.75rem; color: #64748b; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -200,7 +209,37 @@
 
   <!-- Rekap Terinput -->
   <div class="card card-standalone">
-    <h2>Rekap Terinput (<span id="totalCount">0</span> Unit)</h2>
+    <h2>Rekap Terinput (Ringkasan)</h2>
+    <div class="summary-controls">
+      <div class="form-group">
+        <label for="rekapFilterArea">Filter Area</label>
+        <select id="rekapFilterArea">
+          <option value="">Semua Area</option>
+        </select>
+      </div>
+    </div>
+    <div class="summary-meta" id="rekapSummaryMeta">Memuat ringkasan...</div>
+    <div class="table-wrap">
+      <table class="summary-table">
+        <thead id="rekapSummaryHead">
+          <tr>
+            <th>Area</th>
+            <th>Cub</th>
+            <th>Sport</th>
+            <th>Trail</th>
+            <th>Total</th>
+          </tr>
+        </thead>
+        <tbody id="rekapSummaryBody">
+          <tr><td colspan="5" style="text-align:center;">Memuat data dari Google Sheets...</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="summary-note" id="rekapSummaryNote">Type motor dipetakan dari parameter sheet (Cub/Sport/Trail) berdasarkan Merek/Tipe.</div>
+  </div>
+
+  <div class="card card-standalone">
+    <h2>Rekap Terinput (Detail) (<span id="totalCount">0</span> Unit)</h2>
     <div class="table-wrap">
       <table>
         <thead>
@@ -242,6 +281,7 @@
   let lookupR2 = [];
   let lookupOutlet = [];
   let savedRecords = [];
+  let lookupParams = {};
 
   const statusBar = document.getElementById('statusBar');
   const form = document.getElementById('r2Form');
@@ -322,6 +362,167 @@
     }) || null;
   }
 
+  function normalizeMatchText(value) {
+    return (value || '')
+      .toString()
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, ' ')
+      .trim();
+  }
+
+  function getParamListByAliases(params, aliases) {
+    const p = params || {};
+    const keys = Object.keys(p);
+    for (const alias of aliases) {
+      const target = normalizeMatchText(alias);
+      const foundKey = keys.find((k) => normalizeMatchText(k) === target);
+      if (foundKey && Array.isArray(p[foundKey])) return p[foundKey];
+    }
+    return [];
+  }
+
+  function classifyMotorType(merkTipe, params) {
+    const value = normalizeMatchText(merkTipe);
+    if (!value) return 'Lainnya';
+
+    const typeDefs = [
+      { type: 'Cub', aliases: ['cub'] },
+      { type: 'Sport', aliases: ['sport'] },
+      { type: 'Trail', aliases: ['trail'] },
+    ];
+
+    for (const def of typeDefs) {
+      const list = getParamListByAliases(params, def.aliases)
+        .map(normalizeMatchText)
+        .filter(Boolean);
+      const matched = list.some((item) => value === item || value.includes(item) || item.includes(value));
+      if (matched) return def.type;
+    }
+    return 'Lainnya';
+  }
+
+  function getStatusUsageList(params, rows) {
+    const fromParams = Array.isArray(params?.status_penggunaan) ? params.status_penggunaan.filter(Boolean) : [];
+    const fromData = [...new Set((rows || []).map((r) => (r.status_penggunaan || '').toString().trim()).filter(Boolean))];
+    const merged = [...fromParams];
+    fromData.forEach((s) => {
+      if (!merged.some((m) => m.toString().trim().toLowerCase() === s.toLowerCase())) merged.push(s);
+    });
+    return merged.length ? merged : ['Belum Diisi'];
+  }
+
+  function escapeHtml(value) {
+    return (value ?? '')
+      .toString()
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function renderRekapSummary(rows, params) {
+    const head = document.getElementById('rekapSummaryHead');
+    const body = document.getElementById('rekapSummaryBody');
+    const meta = document.getElementById('rekapSummaryMeta');
+    const filterArea = document.getElementById('rekapFilterArea')?.value || '';
+    const filtered = (rows || []).filter((r) => !filterArea || (r.area || '') === filterArea);
+
+    const baseTypes = ['Cub', 'Sport', 'Trail'];
+    const hasLainnya = filtered.some((r) => classifyMotorType(r.merk_tipe, params) === 'Lainnya');
+    const types = hasLainnya ? [...baseTypes, 'Lainnya'] : baseTypes;
+
+    const statuses = (() => {
+      const fromParams = Array.isArray(params?.status_penggunaan) ? params.status_penggunaan.filter(Boolean) : [];
+      const fromData = (filtered.length ? filtered : (rows || []))
+        .map((r) => (r.status_penggunaan || '').toString().trim())
+        .filter(Boolean);
+      const merged = [...fromParams];
+      fromData.forEach((s) => {
+        if (!merged.some((m) => m.toString().trim().toLowerCase() === s.toLowerCase())) merged.push(s);
+      });
+      return merged.length ? merged : ['Belum Diisi'];
+    })();
+
+    const normalizeStatus = (value) => {
+      const raw = (value || '').toString().trim();
+      if (!raw) return statuses.find((s) => s.toLowerCase() === 'belum diisi') || 'Belum Diisi';
+      return statuses.find((s) => s.toString().trim().toLowerCase() === raw.toLowerCase()) || raw;
+    };
+
+    const areas = [...new Set(filtered.map((r) => ((r.area || '').toString().trim() || '(Tanpa Area)')))]
+      .sort((a, b) => a.localeCompare(b, 'id'));
+
+    const counts = {};
+    areas.forEach((area) => {
+      counts[area] = { __total: 0 };
+      types.forEach((type) => {
+        counts[area][type] = { __total: 0 };
+        statuses.forEach((status) => { counts[area][type][status] = 0; });
+      });
+    });
+
+    filtered.forEach((r) => {
+      const area = ((r.area || '').toString().trim() || '(Tanpa Area)');
+      if (!counts[area]) {
+        areas.push(area);
+        counts[area] = { __total: 0 };
+        types.forEach((type) => {
+          counts[area][type] = { __total: 0 };
+          statuses.forEach((status) => { counts[area][type][status] = 0; });
+        });
+      }
+      const type = classifyMotorType(r.merk_tipe, params);
+      const typeKey = types.includes(type) ? type : (types.includes('Lainnya') ? 'Lainnya' : type);
+      const statusKey = normalizeStatus(r.status_penggunaan);
+      if (!counts[area][typeKey]) {
+        counts[area][typeKey] = { __total: 0 };
+        statuses.forEach((status) => { counts[area][typeKey][status] = 0; });
+      }
+      if (counts[area][typeKey][statusKey] === undefined) counts[area][typeKey][statusKey] = 0;
+      counts[area][typeKey][statusKey] += 1;
+      counts[area][typeKey].__total += 1;
+      counts[area].__total += 1;
+    });
+
+    const uniqueAreas = [...new Set(areas)].sort((a, b) => a.localeCompare(b, 'id'));
+
+    const headerRow1 = [
+      '<th rowspan="2">Area</th>',
+      ...types.map((type) => `<th class="group-head" colspan="${statuses.length}">${escapeHtml(type)}</th>`),
+      '<th class="total-col" rowspan="2">Total</th>'
+    ].join('');
+    const headerRow2 = types.map(() => statuses.map((status) => `<th>${escapeHtml(status)}</th>`).join('')).join('');
+    head.innerHTML = `<tr>${headerRow1}</tr><tr>${headerRow2}</tr>`;
+
+    if (!uniqueAreas.length) {
+      body.innerHTML = `<tr><td colspan="${1 + (types.length * statuses.length) + 1}" style="text-align:center;">Belum ada data untuk filter ini.</td></tr>`;
+      meta.textContent = `Menampilkan 0 unit${filterArea ? ` (filter area: ${escapeHtml(filterArea)})` : ''}.`;
+      return;
+    }
+
+    const totals = {};
+    types.forEach((type) => {
+      totals[type] = { __total: 0 };
+      statuses.forEach((status) => { totals[type][status] = 0; });
+    });
+    let grandTotal = 0;
+
+    body.innerHTML = uniqueAreas.map((area) => {
+      const cells = types.map((type) => statuses.map((status) => {
+        const val = counts[area]?.[type]?.[status] || 0;
+        totals[type][status] += val;
+        totals[type].__total += val;
+        return `<td>${val}</td>`;
+      }).join('')).join('');
+      const rowTotal = counts[area]?.__total || 0;
+      grandTotal += rowTotal;
+      return `<tr><td>${escapeHtml(area)}</td>${cells}<td class="total-col">${rowTotal}</td></tr>`;
+    }).join('') + `<tr class="grand-total"><td>TOTAL</td>${types.map((type) => statuses.map((status) => `<td>${totals[type][status] || 0}</td>`).join('')).join('')}<td class="total-col">${grandTotal}</td></tr>`;
+
+    meta.textContent = `Menampilkan ${filtered.length} unit${filterArea ? ` (filter area: ${filterArea})` : ''} ? Type: ${types.join(', ')} ? Status: ${statuses.join(', ')}.`;
+  }
+
   async function loadInitialData() {
     showStatus('Memuat data dari Google Sheets...', 'loading');
     try {
@@ -333,10 +534,20 @@
       lookupOutlet = json.lookups?.outlet || [];
       savedRecords = json.data || [];
       const params = json.lookups?.parameter || {};
+      lookupParams = params;
 
       const uniqueAreas = [...new Set(lookupOutlet.map(o => o.area).filter(Boolean))];
       populateSelect('area', uniqueAreas, '-- Pilih Area --');
       populateDatalist('list_lokasi_aktual', lookupOutlet.map(o => o.outlet));
+
+      const selectedRekapArea = document.getElementById('rekapFilterArea')?.value || '';
+      const rekapAreas = [...new Set([
+        ...uniqueAreas,
+        ...savedRecords.map((r) => (r.area || '').toString().trim()).filter(Boolean)
+      ])].sort((a, b) => a.localeCompare(b, 'id'));
+      populateSelect('rekapFilterArea', rekapAreas, 'Semua Area');
+      const rekapFilterEl = document.getElementById('rekapFilterArea');
+      if (rekapFilterEl && rekapAreas.includes(selectedRekapArea)) rekapFilterEl.value = selectedRekapArea;
 
       const datalist = document.getElementById('list_nopol');
       datalist.innerHTML = '';
@@ -353,11 +564,18 @@
       populateSelect('status_bpkb', params.status_bpkb, '-- Pilih Posisi BPKB --');
       populateSelect('kesesuaian_data_fisik', params['kesesuaian data-fisik'], '-- Pilih Kesesuaian --');
 
-      renderTable(json.data || []);
+      renderRekapSummary(savedRecords, lookupParams);
+      const activeRekapArea = document.getElementById('rekapFilterArea')?.value || '';
+      const filteredRows = (savedRecords || []).filter((r) => !activeRekapArea || (r.area || '') === activeRekapArea);
+      renderTable(filteredRows);
       statusBar.style.display = 'none';
     } catch (err) {
       console.error(err);
       showStatus('Gagal memuat data dari Google Sheets.', 'error');
+      const summaryBody = document.getElementById('rekapSummaryBody');
+      const summaryMeta = document.getElementById('rekapSummaryMeta');
+      if (summaryBody) summaryBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Gagal memuat ringkasan.</td></tr>';
+      if (summaryMeta) summaryMeta.textContent = 'Ringkasan tidak dapat dimuat.';
     }
   }
 
@@ -368,6 +586,13 @@
       .map(o => o.outlet);
     populateSelect('outlet', filteredOutlets, selectedArea ? '-- Pilih Outlet --' : '-- Pilih Area Terlebih Dahulu --');
     populateDatalist('list_lokasi_aktual', selectedArea ? filteredOutlets : lookupOutlet.map(o => o.outlet));
+  });
+
+  document.getElementById('rekapFilterArea').addEventListener('change', function () {
+    const selectedArea = this.value;
+    const filtered = (savedRecords || []).filter((r) => !selectedArea || (r.area || '') === selectedArea);
+    renderRekapSummary(savedRecords, lookupParams);
+    renderTable(filtered);
   });
 
   ['no_mesin', 'no_rangka'].forEach((id) => {
