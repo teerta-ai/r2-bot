@@ -385,16 +385,18 @@
     const value = normalizeMatchText(merkTipe);
     if (!value) return 'Lainnya';
 
+    // Mapping sesuai sheet parameter: Header (Kolom L)=Cub, (Kolom M)=Sport, (Kolom N)=Trail
     const typeDefs = [
-      { type: 'Cub', aliases: ['cub'] },
-      { type: 'Sport', aliases: ['sport'] },
-      { type: 'Trail', aliases: ['trail'] },
+      { type: 'Cub', aliases: ['cub', 'kolom l', 'type cub'] },
+      { type: 'Sport', aliases: ['sport', 'kolom m', 'type sport'] },
+      { type: 'Trail', aliases: ['trail', 'kolom n', 'type trail'] },
     ];
 
     for (const def of typeDefs) {
       const list = getParamListByAliases(params, def.aliases)
         .map(normalizeMatchText)
-        .filter(Boolean);
+        .filter((item) => item && item.length >= 2);
+      // Cocokkan berdasarkan data merk_tipe: sama persis, atau salah satu mengandung yang lain
       const matched = list.some((item) => value === item || value.includes(item) || item.includes(value));
       if (matched) return def.type;
     }
@@ -408,7 +410,7 @@
     fromData.forEach((s) => {
       if (!merged.some((m) => m.toString().trim().toLowerCase() === s.toLowerCase())) merged.push(s);
     });
-    return merged.length ? merged : ['Belum Diisi'];
+    return merged;
   }
 
   function escapeHtml(value) {
@@ -441,12 +443,11 @@
       fromData.forEach((s) => {
         if (!merged.some((m) => m.toString().trim().toLowerCase() === s.toLowerCase())) merged.push(s);
       });
-      return merged.length ? merged : ['Belum Diisi'];
+      return merged;
     })();
 
     const normalizeStatus = (value) => {
-      const raw = (value || '').toString().trim();
-      if (!raw) return statuses.find((s) => s.toLowerCase() === 'belum diisi') || 'Belum Diisi';
+      const raw = (value || '').toString().trim() || 'Belum Diisi';
       return statuses.find((s) => s.toString().trim().toLowerCase() === raw.toLowerCase()) || raw;
     };
 
@@ -474,7 +475,16 @@
       }
       const type = classifyMotorType(r.merk_tipe, params);
       const typeKey = types.includes(type) ? type : (types.includes('Lainnya') ? 'Lainnya' : type);
-      const statusKey = normalizeStatus(r.status_penggunaan);
+      let statusKey = normalizeStatus(r.status_penggunaan);
+      if (!statuses.some((s) => s.toString().trim().toLowerCase() === statusKey.toLowerCase())) {
+        statuses.push(statusKey);
+        uniqueAreas.forEach((a) => {
+          types.forEach((t) => {
+            if (!counts[a][t]) counts[a][t] = { __total: 0 };
+            if (counts[a][t][statusKey] === undefined) counts[a][t][statusKey] = 0;
+          });
+        });
+      }
       if (!counts[area][typeKey]) {
         counts[area][typeKey] = { __total: 0 };
         statuses.forEach((status) => { counts[area][typeKey][status] = 0; });
@@ -487,40 +497,69 @@
 
     const uniqueAreas = [...new Set(areas)].sort((a, b) => a.localeCompare(b, 'id'));
 
-    const headerRow1 = [
-      '<th rowspan="2">Area</th>',
-      ...types.map((type) => `<th class="group-head" colspan="${statuses.length}">${escapeHtml(type)}</th>`),
-      '<th class="total-col" rowspan="2">Total</th>'
-    ].join('');
-    const headerRow2 = types.map(() => statuses.map((status) => `<th>${escapeHtml(status)}</th>`).join('')).join('');
-    head.innerHTML = `<tr>${headerRow1}</tr><tr>${headerRow2}</tr>`;
-
-    if (!uniqueAreas.length) {
-      body.innerHTML = `<tr><td colspan="${1 + (types.length * statuses.length) + 1}" style="text-align:center;">Belum ada data untuk filter ini.</td></tr>`;
-      meta.textContent = `Menampilkan 0 unit${filterArea ? ` (filter area: ${escapeHtml(filterArea)})` : ''}.`;
-      return;
-    }
-
+    // Hitung total dulu untuk menentukan status_penggunaan mana yang ditampilkan (sembunyikan total 0)
     const totals = {};
     types.forEach((type) => {
       totals[type] = { __total: 0 };
       statuses.forEach((status) => { totals[type][status] = 0; });
     });
     let grandTotal = 0;
+    uniqueAreas.forEach((area) => {
+      types.forEach((type) => {
+        statuses.forEach((status) => {
+          const val = counts[area]?.[type]?.[status] || 0;
+          totals[type][status] += val;
+          totals[type].__total += val;
+        });
+      });
+      grandTotal += (counts[area]?.__total || 0);
+    });
+
+    const visibleStatuses = statuses.filter((status) => types.some((type) => (totals[type][status] || 0) > 0));
+    const statusesToRender = visibleStatuses.length > 0 ? visibleStatuses : [];
+
+    const headerRow1 = [
+      '<th rowspan="2">Area</th>',
+      ...types.map((type) => {
+        const colspan = statusesToRender.length > 0 ? statusesToRender.length : 1;
+        return `<th class="group-head" colspan="${colspan}">${escapeHtml(type)}</th>`;
+      }),
+      '<th class="total-col" rowspan="2">Total</th>'
+    ].join('');
+
+    const headerRow2 = types.map(() => {
+      if (statusesToRender.length === 0) return '<th>Total</th>';
+      return statusesToRender.map((status) => `<th>${escapeHtml(status)}</th>`).join('');
+    }).join('');
+    head.innerHTML = `<tr>${headerRow1}</tr><tr>${headerRow2}</tr>`;
+
+    if (!uniqueAreas.length) {
+      const colspan = 1 + (types.length * (statusesToRender.length || 1)) + 1;
+      body.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center;">Belum ada data untuk filter ini.</td></tr>`;
+      meta.textContent = `Menampilkan 0 unit${filterArea ? ` (filter area: ${escapeHtml(filterArea)})` : ''}.`;
+      return;
+    }
 
     body.innerHTML = uniqueAreas.map((area) => {
-      const cells = types.map((type) => statuses.map((status) => {
-        const val = counts[area]?.[type]?.[status] || 0;
-        totals[type][status] += val;
-        totals[type].__total += val;
-        return `<td>${val}</td>`;
-      }).join('')).join('');
+      const cells = types.map((type) => {
+        if (statusesToRender.length === 0) {
+          const val = counts[area]?.[type]?.__total || 0;
+          return `<td>${val}</td>`;
+        }
+        return statusesToRender.map((status) => {
+          const val = counts[area]?.[type]?.[status] || 0;
+          return `<td>${val}</td>`;
+        }).join('');
+      }).join('');
       const rowTotal = counts[area]?.__total || 0;
-      grandTotal += rowTotal;
       return `<tr><td>${escapeHtml(area)}</td>${cells}<td class="total-col">${rowTotal}</td></tr>`;
-    }).join('') + `<tr class="grand-total"><td>TOTAL</td>${types.map((type) => statuses.map((status) => `<td>${totals[type][status] || 0}</td>`).join('')).join('')}<td class="total-col">${grandTotal}</td></tr>`;
+    }).join('') + `<tr class="grand-total"><td>TOTAL</td>${types.map((type) => {
+      if (statusesToRender.length === 0) return `<td>${totals[type].__total || 0}</td>`;
+      return statusesToRender.map((status) => `<td>${totals[type][status] || 0}</td>`).join('');
+    }).join('')}<td class="total-col">${grandTotal}</td></tr>`;
 
-    meta.textContent = `Menampilkan ${filtered.length} unit${filterArea ? ` (filter area: ${filterArea})` : ''} ? Type: ${types.join(', ')} ? Status: ${statuses.join(', ')}.`;
+    const statusLabel = statusesToRender.length > 0 ? statusesToRender.join(', ') : '(tidak ada status_penggunaan bernilai > 0)';
+    meta.textContent = `Menampilkan ${filtered.length} unit${filterArea ? ` (filter area: ${filterArea})` : ''} ? Type: ${types.join(', ')} ? Status ditampilkan (tanpa nilai 0): ${statusLabel}.`;
   }
 
   async function loadInitialData() {
