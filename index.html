@@ -394,13 +394,13 @@
 
       if (result.status === 'saved') {
         const msg = `Data berhasil disimpan (No. Urut: ${result.no})!`;
-        showStatus(msg, 'success');
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
         if (tg?.showAlert) tg.showAlert(msg);
 
         form.reset();
         populateSelect('outlet', [], '-- Pilih Area Terlebih Dahulu --');
         await loadInitialData();
+        showStatus(msg, 'success');
       } else {
         throw new Error('Respons tidak valid');
       }
