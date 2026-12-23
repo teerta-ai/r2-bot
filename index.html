@@ -238,30 +238,6 @@
     <div class="summary-note" id="rekapSummaryNote">Type motor dipetakan dari parameter sheet (Cub/Sport/Trail) berdasarkan Merek/Tipe.</div>
   </div>
 
-  <div class="card card-standalone">
-    <h2>Rekap Terinput (Detail) (<span id="totalCount">0</span> Unit)</h2>
-    <div class="table-wrap">
-      <table>
-        <thead>
-          <tr>
-            <th>No</th>
-            <th>Tanggal Update</th>
-            <th>Area</th>
-            <th>Outlet</th>
-            <th>No. Polisi</th>
-            <th>Merek/Tipe</th>
-            <th>PIC/Pengguna</th>
-            <th>Status</th>
-            <th>Kondisi</th>
-            <th>Kesesuaian</th>
-          </tr>
-        </thead>
-        <tbody id="rekapBody">
-          <tr><td colspan="10" style="text-align:center;">Memuat data dari Google Sheets...</td></tr>
-        </tbody>
-      </table>
-    </div>
-  </div>
 </div>
 
 <script>
@@ -604,9 +580,6 @@
       populateSelect('kesesuaian_data_fisik', params['kesesuaian data-fisik'], '-- Pilih Kesesuaian --');
 
       renderRekapSummary(savedRecords, lookupParams);
-      const activeRekapArea = document.getElementById('rekapFilterArea')?.value || '';
-      const filteredRows = (savedRecords || []).filter((r) => !activeRekapArea || (r.area || '') === activeRekapArea);
-      renderTable(filteredRows);
       statusBar.style.display = 'none';
     } catch (err) {
       console.error(err);
@@ -628,10 +601,7 @@
   });
 
   document.getElementById('rekapFilterArea').addEventListener('change', function () {
-    const selectedArea = this.value;
-    const filtered = (savedRecords || []).filter((r) => !selectedArea || (r.area || '') === selectedArea);
     renderRekapSummary(savedRecords, lookupParams);
-    renderTable(filtered);
   });
 
   ['no_mesin', 'no_rangka'].forEach((id) => {
@@ -654,31 +624,6 @@
       document.getElementById('no_mesin').value = match.no_mesin || '';
     }
   });
-
-  function renderTable(rows) {
-    const tbody = document.getElementById('rekapBody');
-    document.getElementById('totalCount').textContent = rows.length;
-
-    if (!rows.length) {
-      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;">Belum ada data terinput.</td></tr>';
-      return;
-    }
-
-    tbody.innerHTML = rows.slice().reverse().map(r => `
-      <tr>
-        <td>${r.no || '-'}</td>
-        <td>${r.tanggal_update || '-'}</td>
-        <td>${r.area || '-'}</td>
-        <td>${r.outlet || '-'}</td>
-        <td><strong>${r.no_pol || '-'}</strong></td>
-        <td>${r.merk_tipe || '-'} (${r.tahun || '-'})</td>
-        <td>${r.pic_user || '-'}</td>
-        <td>${r.status_penggunaan || '-'}</td>
-        <td>${r.kondisi_fisik || '-'}</td>
-        <td>${r.kesesuaian_data_fisik || '-'}</td>
-      </tr>
-    `).join('');
-  }
 
   form.addEventListener('submit', async function (e) {
     e.preventDefault();
