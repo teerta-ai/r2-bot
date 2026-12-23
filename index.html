@@ -396,13 +396,14 @@
       if (isSaved) {
         const noUrut = result.no ?? result.row ?? result.id ?? '-';
         const msg = `Data berhasil disimpan (No. Urut: ${noUrut})!`;
-        if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
-        if (tg?.showAlert) tg.showAlert(msg);
 
         form.reset();
         populateSelect('outlet', [], '-- Pilih Area Terlebih Dahulu --');
         await loadInitialData();
         showStatus(msg, 'success');
+
+        try { tg?.HapticFeedback?.notificationOccurred?.('success'); } catch (_) {}
+        try { tg?.showAlert?.(msg); } catch (_) {}
       } else {
         throw new Error(result?.message || `Respons server tidak dikenali: ${JSON.stringify(result)}`);
       }
@@ -410,7 +411,7 @@
       console.error(err);
       const detail = err?.message ? ` (${err.message})` : '';
       showStatus(`Gagal menyimpan data.${detail}`, 'error');
-      if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
+      try { tg?.HapticFeedback?.notificationOccurred?.('error'); } catch (_) {}
     } finally {
       submitBtn.disabled = false;
       submitBtn.textContent = 'Simpan ke Google Sheets';
