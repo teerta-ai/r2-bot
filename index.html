@@ -209,7 +209,7 @@
         </div>
       </div>
 
-      <button type="submit" id="submitBtn" class="btn">Simpan ke Google Sheets</button>
+      <button type="submit" id="submitBtn" class="btn">Simpan</button>
     </form>
   </div>
 
@@ -643,7 +643,7 @@
       showStatus('Format No. Polisi tidak valid. Contoh: BL-1234-AB atau BL-1234-ABC.', 'error');
       noPolInput.focus();
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Simpan ke Google Sheets';
+      submitBtn.textContent = 'Simpan';
       return;
     }
 
@@ -668,7 +668,7 @@
       showStatus(msg, 'error');
       try { tg?.showAlert?.(msg); } catch (_) {}
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Simpan ke Google Sheets';
+      submitBtn.textContent = 'Simpan';
       return;
     }
 
@@ -724,7 +724,7 @@
       try { tg?.HapticFeedback?.notificationOccurred?.('error'); } catch (_) {}
     } finally {
       submitBtn.disabled = false;
-      submitBtn.textContent = 'Simpan ke Google Sheets';
+      submitBtn.textContent = 'Simpan';
     }
   });
 
