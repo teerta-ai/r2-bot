@@ -391,9 +391,11 @@
         body: JSON.stringify(payload)
       });
       const result = await res.json();
+      const isSaved = result?.status === 'saved' || result?.status === 'ok' || result?.status === 'success';
 
-      if (result.status === 'saved') {
-        const msg = `Data berhasil disimpan (No. Urut: ${result.no})!`;
+      if (isSaved) {
+        const noUrut = result.no ?? result.row ?? result.id ?? '-';
+        const msg = `Data berhasil disimpan (No. Urut: ${noUrut})!`;
         if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('success');
         if (tg?.showAlert) tg.showAlert(msg);
 
@@ -402,11 +404,12 @@
         await loadInitialData();
         showStatus(msg, 'success');
       } else {
-        throw new Error('Respons tidak valid');
+        throw new Error(result?.message || `Respons server tidak dikenali: ${JSON.stringify(result)}`);
       }
     } catch (err) {
       console.error(err);
-      showStatus('Gagal menyimpan data. Silakan coba lagi.', 'error');
+      const detail = err?.message ? ` (${err.message})` : '';
+      showStatus(`Gagal menyimpan data.${detail}`, 'error');
       if (tg?.HapticFeedback) tg.HapticFeedback.notificationOccurred('error');
     } finally {
       submitBtn.disabled = false;
