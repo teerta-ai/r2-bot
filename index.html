@@ -249,6 +249,7 @@
   function showStatus(msg, type) {
     statusBar.textContent = msg;
     statusBar.className = 'status-bar status-' + type;
+    statusBar.style.display = '';
   }
 
   function populateSelect(selectId, items, placeholder = '-- Pilih --') {
