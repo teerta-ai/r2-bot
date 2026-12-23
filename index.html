@@ -114,12 +114,12 @@
 
         <div class="form-group">
           <label for="no_rangka">No. Rangka <span class="req">*</span></label>
-          <input type="text" id="no_rangka" placeholder="Otomatis / Manual" required />
+          <input type="text" id="no_rangka" placeholder="Otomatis / Manual" required style="text-transform: uppercase;" />
         </div>
 
         <div class="form-group">
           <label for="no_mesin">No. Mesin <span class="req">*</span></label>
-          <input type="text" id="no_mesin" placeholder="Otomatis / Manual" required />
+          <input type="text" id="no_mesin" placeholder="Otomatis / Manual" required style="text-transform: uppercase;" />
         </div>
 
         <div class="form-group">
@@ -241,6 +241,7 @@
 
   let lookupR2 = [];
   let lookupOutlet = [];
+  let savedRecords = [];
 
   const statusBar = document.getElementById('statusBar');
   const form = document.getElementById('r2Form');
@@ -308,6 +309,19 @@
     return formatNoPol(value).trim().toUpperCase();
   }
 
+  function normalizeText(value) {
+    return (value || '').toString().trim().toUpperCase();
+  }
+
+  function findDuplicateRecord(field, value, records) {
+    const normalized = field === 'no_pol' ? normalizeNoPol(value) : normalizeText(value);
+    if (!normalized) return null;
+    return (records || []).find((r) => {
+      const existing = field === 'no_pol' ? normalizeNoPol(r.no_pol || '') : normalizeText(r[field] || '');
+      return existing && existing === normalized;
+    }) || null;
+  }
+
   async function loadInitialData() {
     showStatus('Memuat data dari Google Sheets...', 'loading');
     try {
@@ -317,6 +331,7 @@
 
       lookupR2 = json.lookups?.r2 || [];
       lookupOutlet = json.lookups?.outlet || [];
+      savedRecords = json.data || [];
       const params = json.lookups?.parameter || {};
 
       const uniqueAreas = [...new Set(lookupOutlet.map(o => o.area).filter(Boolean))];
@@ -353,6 +368,13 @@
       .map(o => o.outlet);
     populateSelect('outlet', filteredOutlets, selectedArea ? '-- Pilih Outlet --' : '-- Pilih Area Terlebih Dahulu --');
     populateDatalist('list_lokasi_aktual', selectedArea ? filteredOutlets : lookupOutlet.map(o => o.outlet));
+  });
+
+  ['no_mesin', 'no_rangka'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', function () {
+      const upper = (this.value || '').toUpperCase();
+      if (this.value !== upper) this.value = upper;
+    });
   });
 
   document.getElementById('no_pol').addEventListener('input', function () {
@@ -405,6 +427,31 @@
     if (!isValidNoPol(noPolInput.value)) {
       showStatus('Format No. Polisi tidak valid. Contoh: BL-1234-AB atau BL-1234-ABC.', 'error');
       noPolInput.focus();
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Simpan ke Google Sheets';
+      return;
+    }
+
+    const noMesinInput = document.getElementById('no_mesin');
+    const noRangkaInput = document.getElementById('no_rangka');
+    noMesinInput.value = normalizeText(noMesinInput.value);
+    noRangkaInput.value = normalizeText(noRangkaInput.value);
+
+    const dupNoPol = findDuplicateRecord('no_pol', noPolInput.value, savedRecords);
+    const dupNoMesin = findDuplicateRecord('no_mesin', noMesinInput.value, savedRecords);
+    const dupNoRangka = findDuplicateRecord('no_rangka', noRangkaInput.value, savedRecords);
+    const dupRecord = dupNoPol || dupNoMesin || dupNoRangka;
+
+    if (dupRecord) {
+      const dupFields = [
+        dupNoPol ? 'No. Polisi' : null,
+        dupNoMesin ? 'No. Mesin' : null,
+        dupNoRangka ? 'No. Rangka' : null
+      ].filter(Boolean).join(', ');
+      const outletPemakai = dupRecord.outlet || dupRecord.area || '-';
+      const msg = `Data sudah digunakan oleh outlet ${outletPemakai}. (${dupFields}) No. Polisi: ${dupRecord.no_pol || '-'}, No. Mesin: ${dupRecord.no_mesin || '-'}, No. Rangka: ${dupRecord.no_rangka || '-'}.`;
+      showStatus(msg, 'error');
+      try { tg?.showAlert?.(msg); } catch (_) {}
       submitBtn.disabled = false;
       submitBtn.textContent = 'Simpan ke Google Sheets';
       return;
