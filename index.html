@@ -98,7 +98,7 @@
 
         <div class="form-group">
           <label for="no_pol">No. Polisi <span class="req">*</span></label>
-          <input type="text" id="no_pol" list="list_nopol" placeholder="Ketik atau pilih No. Polisi" required autocomplete="off" />
+          <input type="text" id="no_pol" list="list_nopol" placeholder="Contoh: BL-1234-AB" required autocomplete="off" maxlength="13" style="text-transform: uppercase;" />
           <datalist id="list_nopol"></datalist>
         </div>
 
@@ -273,6 +273,41 @@
     });
   }
 
+  function formatNoPol(value) {
+    const raw = (value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let letters1 = '';
+    let digits = '';
+    let letters2 = '';
+    let i = 0;
+
+    while (i < raw.length && /[A-Z]/.test(raw[i]) && letters1.length < 2 && digits.length === 0) {
+      letters1 += raw[i++];
+    }
+    while (i < raw.length && /[0-9]/.test(raw[i]) && digits.length < 4) {
+      digits += raw[i++];
+    }
+    while (i < raw.length && /[A-Z]/.test(raw[i]) && letters2.length < 3) {
+      letters2 += raw[i++];
+    }
+
+    let out = letters1;
+    if (digits.length > 0) out += (out ? '-' : '') + digits;
+    if (letters2.length > 0) out += '-' + letters2;
+    if (!digits.length && !letters2.length && raw.length > letters1.length) {
+      // fallback for unusual input order; keep cleaned uppercase
+      return raw.slice(0, 13);
+    }
+    return out;
+  }
+
+  function isValidNoPol(value) {
+    return /^[A-Z]{1,2}-\d{1,4}-[A-Z]{1,3}$/.test((value || '').trim().toUpperCase());
+  }
+
+  function normalizeNoPol(value) {
+    return formatNoPol(value).trim().toUpperCase();
+  }
+
   async function loadInitialData() {
     showStatus('Memuat data dari Google Sheets...', 'loading');
     try {
@@ -290,12 +325,10 @@
 
       const datalist = document.getElementById('list_nopol');
       datalist.innerHTML = '';
-      lookupR2.forEach(item => {
-        if (item.no_pol) {
-          const opt = document.createElement('option');
-          opt.value = item.no_pol;
-          datalist.appendChild(opt);
-        }
+      [...new Set(lookupR2.map(item => normalizeNoPol(item.no_pol || '')).filter(Boolean))].forEach(noPol => {
+        const opt = document.createElement('option');
+        opt.value = noPol;
+        datalist.appendChild(opt);
       });
 
       populateSelect('status_kepemilikan', params.status_kepemilikan, '-- Pilih Status Kepemilikan --');
@@ -323,8 +356,11 @@
   });
 
   document.getElementById('no_pol').addEventListener('input', function () {
-    const val = this.value.trim().toUpperCase();
-    const match = lookupR2.find(item => (item.no_pol || '').toUpperCase() === val);
+    const formatted = formatNoPol(this.value);
+    if (this.value !== formatted) this.value = formatted;
+
+    const val = normalizeNoPol(formatted);
+    const match = lookupR2.find(item => normalizeNoPol(item.no_pol || '') === val);
     if (match) {
       document.getElementById('merk_tipe').value = match.merk_tipe || '';
       document.getElementById('tahun').value = match.tahun || '';
@@ -364,11 +400,21 @@
     submitBtn.textContent = 'Menyimpan...';
     showStatus('Mengirim data ke Google Sheets...', 'loading');
 
+    const noPolInput = document.getElementById('no_pol');
+    noPolInput.value = normalizeNoPol(noPolInput.value);
+    if (!isValidNoPol(noPolInput.value)) {
+      showStatus('Format No. Polisi tidak valid. Contoh: BL-1234-AB atau BL-1234-ABC.', 'error');
+      noPolInput.focus();
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Simpan ke Google Sheets';
+      return;
+    }
+
     const payload = {
       area: document.getElementById('area').value,
       outlet: document.getElementById('outlet').value,
       no_aset: document.getElementById('no_aset').value.trim(),
-      no_pol: document.getElementById('no_pol').value.trim().toUpperCase(),
+      no_pol: noPolInput.value,
       merk_tipe: document.getElementById('merk_tipe').value.trim(),
       tahun: document.getElementById('tahun').value.trim(),
       no_rangka: document.getElementById('no_rangka').value.trim(),
