@@ -62,13 +62,11 @@
     th { background: var(--bg); font-weight: 600; }
     .summary-controls { display: flex; gap: 10px; align-items: end; margin: 8px 0 10px; flex-wrap: wrap; }
     .summary-controls .form-group { margin-bottom: 0; min-width: 220px; flex: 1; }
-    .summary-meta { font-size: 0.82rem; color: #64748b; margin-bottom: 8px; }
     .summary-table th, .summary-table td { text-align: center; vertical-align: middle; }
     .summary-table th:first-child, .summary-table td:first-child { text-align: left; position: sticky; left: 0; background: #fff; z-index: 1; }
     .summary-table thead th:first-child { background: var(--bg); z-index: 2; }
     .summary-table .group-head { background: #e2e8f0; font-weight: 700; }
     .summary-table .total-col, .summary-table .grand-total { font-weight: 700; background: #f8fafc; }
-    .summary-note { font-size: 0.75rem; color: #64748b; margin-top: 8px; }
   </style>
 </head>
 <body>
@@ -225,7 +223,6 @@
         </select>
       </div>
     </div>
-    <div class="summary-meta" id="rekapSummaryMeta">Memuat ringkasan...</div>
     <div class="table-wrap">
       <table class="summary-table">
         <thead id="rekapSummaryHead">
@@ -242,7 +239,6 @@
         </tbody>
       </table>
     </div>
-    <div class="summary-note" id="rekapSummaryNote">Type motor dipetakan dari parameter sheet (Cub/Sport/Trail) berdasarkan Merek/Tipe.</div>
   </div>
 
 </div>
@@ -409,7 +405,6 @@
   function renderRekapSummary(rows, params) {
     const head = document.getElementById('rekapSummaryHead');
     const body = document.getElementById('rekapSummaryBody');
-    const meta = document.getElementById('rekapSummaryMeta');
     const filterArea = document.getElementById('rekapFilterArea')?.value || '';
     const filtered = (rows || []).filter((r) => !filterArea || (r.area || '') === filterArea);
 
@@ -519,7 +514,6 @@
     if (!uniqueAreas.length) {
       const colspan = 1 + (types.length * (statusesToRender.length || 1)) + 1;
       body.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center;">Belum ada data untuk filter ini.</td></tr>`;
-      meta.textContent = `Menampilkan 0 unit${filterArea ? ` (filter area: ${escapeHtml(filterArea)})` : ''}.`;
       return;
     }
 
@@ -541,8 +535,6 @@
       return statusesToRender.map((status) => `<td>${totals[type][status] || 0}</td>`).join('');
     }).join('')}<td class="total-col">${grandTotal}</td></tr>`;
 
-    const statusLabel = statusesToRender.length > 0 ? statusesToRender.join(', ') : '(tidak ada status_penggunaan bernilai > 0)';
-    meta.textContent = `Menampilkan ${filtered.length} unit${filterArea ? ` (filter area: ${filterArea})` : ''} ? Type: ${types.join(', ')} ? Status ditampilkan (tanpa nilai 0): ${statusLabel}.`;
   }
 
   async function loadInitialData() {
@@ -600,9 +592,7 @@
       console.error(err);
       showStatus('Gagal memuat data dari Google Sheets.', 'error');
       const summaryBody = document.getElementById('rekapSummaryBody');
-      const summaryMeta = document.getElementById('rekapSummaryMeta');
       if (summaryBody) summaryBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Gagal memuat ringkasan.</td></tr>';
-      if (summaryMeta) summaryMeta.textContent = 'Ringkasan tidak dapat dimuat.';
     }
   }
 
