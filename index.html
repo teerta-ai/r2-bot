@@ -113,7 +113,8 @@
 
         <div class="form-group">
           <label for="merk_tipe">Merek / Tipe <span class="req">*</span></label>
-          <input type="text" id="merk_tipe" placeholder="Otomatis / Manual" required />
+          <input type="text" id="merk_tipe" list="list_merk_tipe" placeholder="Otomatis / Manual" required autocomplete="off" />
+          <datalist id="list_merk_tipe"></datalist>
         </div>
 
         <div class="form-group">
@@ -584,6 +585,14 @@
       populateSelect('status_stnk', params.status_stnk, '-- Pilih Status STNK --');
       populateSelect('status_bpkb', params.status_bpkb, '-- Pilih Posisi BPKB --');
       populateSelect('kesesuaian_data_fisik', params['kesesuaian data-fisik'], '-- Pilih Kesesuaian --');
+
+      const merkTipeList = getParamListByAliases(params, ['merk_tipe', 'merk tipe', 'merek_tipe', 'merek tipe', 'merktipe']);
+      const merkTipeFallback = [
+        ...getParamListByAliases(params, ['cub']),
+        ...getParamListByAliases(params, ['sport']),
+        ...getParamListByAliases(params, ['trail'])
+      ];
+      populateDatalist('list_merk_tipe', merkTipeList.length ? merkTipeList : merkTipeFallback);
 
       renderRekapSummary(savedRecords, lookupParams);
       statusBar.style.display = 'none';
