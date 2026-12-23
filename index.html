@@ -449,7 +449,7 @@
         dupNoRangka ? 'No. Rangka' : null
       ].filter(Boolean).join(', ');
       const outletPemakai = dupRecord.outlet || dupRecord.area || '-';
-      const msg = `Data sudah digunakan oleh outlet ${outletPemakai}. (${dupFields}) No. Polisi: ${dupRecord.no_pol || '-'}, No. Mesin: ${dupRecord.no_mesin || '-'}, No. Rangka: ${dupRecord.no_rangka || '-'}.`;
+      const msg = `Data sudah digunakan oleh outlet ${outletPemakai}. No. Polisi: ${dupRecord.no_pol || '-'}, No. Mesin: ${dupRecord.no_mesin || '-'}, No. Rangka: ${dupRecord.no_rangka || '-'}.`;
       showStatus(msg, 'error');
       try { tg?.showAlert?.(msg); } catch (_) {}
       submitBtn.disabled = false;
