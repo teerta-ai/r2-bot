@@ -171,6 +171,12 @@
             <option value="">-- Pilih Kondisi Fisik --</option>
           </select>
         </div>
+
+        <div class="form-group">
+          <label for="frekuensi_utilisasi">Frekuensi/Utilisasi (hari/bulan) <span class="req">*</span></label>
+          <input type="number" id="frekuensi_utilisasi" min="0" max="31" step="1" placeholder="Contoh: 20" required />
+          <small style="color:#64748b; font-size:0.75rem;">Harian, rata-rata penggunaan jumlah hari/bulan.</small>
+        </div>
       </div>
 
       <!-- 3. Legalitas & Kesesuaian Data -->
@@ -681,6 +687,7 @@
       status_kepemilikan: document.getElementById('status_kepemilikan').value,
       status_penggunaan: document.getElementById('status_penggunaan').value,
       kondisi_fisik: document.getElementById('kondisi_fisik').value,
+      frekuensi_utilisasi: document.getElementById('frekuensi_utilisasi').value.trim(),
       status_stnk: document.getElementById('status_stnk').value,
       tgl_jt_pajak: document.getElementById('tgl_jt_pajak').value,
       status_bpkb: document.getElementById('status_bpkb').value,
