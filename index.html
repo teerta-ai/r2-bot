@@ -29,28 +29,29 @@
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; }
     .form-group { display: flex; flex-direction: column; position: relative; }
     .ac-list {
-      position: absolute;
-      top: 100%;
+      position: fixed;
       left: 0;
-      right: 0;
-      z-index: 1000;
-      margin-top: 2px;
+      top: 0;
+      z-index: 2147483647;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 8px;
       max-height: 200px;
       overflow-y: auto;
       -webkit-overflow-scrolling: touch;
-      box-shadow: 0 6px 18px rgb(0 0 0 / 0.15);
+      box-shadow: 0 6px 18px rgb(0 0 0 / 0.18);
       display: none;
     }
     .ac-list.open { display: block; }
     .ac-item {
-      padding: 10px 12px;
-      font-size: 0.9rem;
+      padding: 12px;
+      font-size: 0.95rem;
       border-bottom: 1px solid #e2e8f0;
       cursor: pointer;
       white-space: normal;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
     }
     .ac-item:last-child { border-bottom: none; }
     .ac-item:hover, .ac-item.active { background: #e2e8f0; }
@@ -357,6 +358,36 @@
     return [...starts, ...contains].slice(0, 50);
   }
 
+  function positionAcList(state) {
+    if (!state.list.classList.contains('open')) return;
+    const rect = state.input.getBoundingClientRect();
+    const vv = window.visualViewport;
+    const viewTop = vv ? vv.offsetTop : 0;
+    const viewBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const gap = 4;
+    const spaceBelow = Math.max(0, viewBottom - rect.bottom - gap);
+    const spaceAbove = Math.max(0, rect.top - viewTop - gap);
+    const placeAbove = spaceBelow < 120 && spaceAbove > spaceBelow;
+    const available = placeAbove ? spaceAbove : spaceBelow;
+    state.list.style.left = `${Math.max(4, rect.left)}px`;
+    state.list.style.width = `${Math.max(100, rect.width)}px`;
+    state.list.style.maxHeight = `${Math.max(60, Math.min(220, available))}px`;
+    if (placeAbove) {
+      state.list.style.top = `${rect.top - gap}px`;
+      state.list.style.transform = 'translateY(-100%)';
+    } else {
+      state.list.style.top = `${rect.bottom + gap}px`;
+      state.list.style.transform = 'none';
+    }
+  }
+
+  function repositionOpenAcLists() {
+    Object.keys(acStates).forEach((id) => {
+      const state = acStates[id];
+      if (state.list.classList.contains('open')) positionAcList(state);
+    });
+  }
+
   function chooseAcItem(state, index) {
     const value = state.items[index];
     if (value === undefined) return;
@@ -374,6 +405,7 @@
       if (normalizeAcText(state.input.value) && (AUTOCOMPLETE_OPTIONS[state.input.id] || []).length) {
         state.list.innerHTML = '<div class="ac-empty">Tidak ada saran</div>';
         state.list.classList.add('open');
+        positionAcList(state);
       } else {
         hideAcList(state);
       }
@@ -383,11 +415,14 @@
       .map((item, i) => `<div class="ac-item" role="option" data-index="${i}">${escapeHtml(item)}</div>`)
       .join('');
     state.list.classList.add('open');
+    positionAcList(state);
     state.list.querySelectorAll('.ac-item').forEach((el) => {
       const choose = (e) => {
         e.preventDefault();
+        e.stopPropagation();
         chooseAcItem(state, Number(el.dataset.index));
       };
+      el.addEventListener('pointerdown', choose);
       el.addEventListener('mousedown', choose);
       el.addEventListener('touchstart', choose, { passive: false });
     });
@@ -424,7 +459,7 @@
     const list = document.createElement('div');
     list.className = 'ac-list';
     list.setAttribute('role', 'listbox');
-    input.parentNode.appendChild(list);
+    document.body.appendChild(list);
     const state = { input, list, items: [], active: -1, justSelected: false };
     acStates[inputId] = state;
 
@@ -871,6 +906,12 @@
   });
 
   ['no_pol', 'merk_tipe', 'lokasi_aktual'].forEach(setupAutocomplete);
+  window.addEventListener('resize', repositionOpenAcLists);
+  window.addEventListener('scroll', repositionOpenAcLists, true);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', repositionOpenAcLists);
+    window.visualViewport.addEventListener('scroll', repositionOpenAcLists);
+  }
   loadInitialData();
 </script>
 
