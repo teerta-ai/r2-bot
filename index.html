@@ -130,12 +130,12 @@
         <div class="form-group">
           <label for="no_aset">No. Aset <span class="req">*</span></label>
           <input type="text" id="no_aset" placeholder="" required autocomplete="off" maxlength="20" style="text-transform: uppercase;" />
-          <small style="color:#64748b; font-size:0.75rem;">Lihat data aset karakter diawali ASSET.</small>
+          <small style="color:#64748b; font-size:0.75rem;">Lihat data aset karakter diawali ASSET</small>
         </div>
 
         <div class="form-group">
           <label for="no_pol">No. Polisi <span class="req">*</span></label>
-          <input type="text" id="no_pol" placeholder="Contoh: BL-1234-AB" required autocomplete="off" maxlength="13" style="text-transform: uppercase;" />
+          <input type="text" id="no_pol" placeholder="" required autocomplete="off" maxlength="13" style="text-transform: uppercase;" />
         </div>
 
         <div class="form-group">
@@ -200,7 +200,7 @@
 
         <div class="form-group">
           <label for="frekuensi_utilisasi">Frekuensi/Utilisasi (hari/bulan) <span class="req">*</span></label>
-          <input type="number" id="frekuensi_utilisasi" min="0" max="31" step="1" placeholder="Contoh: 20" required />
+          <input type="number" id="frekuensi_utilisasi" min="0" max="31" step="1" placeholder="" required />
           <small style="color:#64748b; font-size:0.75rem;">Harian, rata-rata penggunaan jumlah hari/bulan.</small>
         </div>
       </div>
@@ -407,7 +407,7 @@
     state.active = -1;
     if (!items.length) {
       if (normalizeAcText(state.input.value) && (AUTOCOMPLETE_OPTIONS[state.input.id] || []).length) {
-        state.list.innerHTML = '<div class="ac-empty">Tidak ada saran</div>';
+       // state.list.innerHTML = '<div class="ac-empty">tidak ada dalam data</div>';
         state.list.classList.add('open');
         positionAcList(state);
       } else {
@@ -839,12 +839,10 @@
 
     const val = normalizeNoPol(formatted);
     const match = lookupR2.find(item => normalizeNoPol(item.no_pol || '') === val);
-    if (match) {
-      document.getElementById('merk_tipe').value = match.merk_tipe || '';
-      document.getElementById('tahun').value = match.tahun || '';
-      document.getElementById('no_rangka').value = match.no_rangka || '';
-      document.getElementById('no_mesin').value = match.no_mesin || '';
-    }
+    document.getElementById('merk_tipe').value = match ? (match.merk_tipe || '') : '';
+    document.getElementById('tahun').value = match ? (match.tahun || '') : '';
+    document.getElementById('no_rangka').value = match ? (match.no_rangka || '') : '';
+    document.getElementById('no_mesin').value = match ? (match.no_mesin || '') : '';
   });
 
   form.addEventListener('submit', async function (e) {
