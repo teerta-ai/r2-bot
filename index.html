@@ -129,7 +129,8 @@
 
         <div class="form-group">
           <label for="no_aset">No. Aset <span class="req">*</span></label>
-          <input type="text" id="no_aset" placeholder="Masukkan Nomor Aset" required />
+          <input type="text" id="no_aset" placeholder="" required autocomplete="off" maxlength="20" style="text-transform: uppercase;" />
+          <small style="color:#64748b; font-size:0.75rem;">Lihat data aset karakter diawali ASSET.</small>
         </div>
 
         <div class="form-group">
@@ -139,7 +140,7 @@
 
         <div class="form-group">
           <label for="merk_tipe">Merek / Tipe <span class="req">*</span></label>
-          <input type="text" id="merk_tipe" placeholder="Otomatis / Manual" required autocomplete="off" />
+          <input type="text" id="merk_tipe" placeholder="Contoh: Honda Revo Fit" required autocomplete="off" />
         </div>
 
         <div class="form-group">
@@ -149,12 +150,12 @@
 
         <div class="form-group">
           <label for="no_rangka">No. Rangka <span class="req">*</span></label>
-          <input type="text" id="no_rangka" placeholder="Otomatis / Manual" required style="text-transform: uppercase;" />
+          <input type="text" id="no_rangka" placeholder="" required style="text-transform: uppercase;" />
         </div>
 
         <div class="form-group">
           <label for="no_mesin">No. Mesin <span class="req">*</span></label>
-          <input type="text" id="no_mesin" placeholder="Otomatis / Manual" required style="text-transform: uppercase;" />
+          <input type="text" id="no_mesin" placeholder="" required style="text-transform: uppercase;" />
         </div>
 
         <div class="form-group">
@@ -285,6 +286,7 @@
   }
 
   let lookupR2 = [];
+  let lookupAsetr2 = [];
   let lookupOutlet = [];
   let savedRecords = [];
   let lookupParams = {};
@@ -313,12 +315,14 @@
   const AUTOCOMPLETE_OPTIONS = {
     no_pol: [],
     merk_tipe: [],
-    lokasi_aktual: []
+    lokasi_aktual: [],
+    no_aset: []
   };
   const AUTOCOMPLETE_TARGETS = {
     list_nopol: 'no_pol',
     list_merk_tipe: 'merk_tipe',
-    list_lokasi_aktual: 'lokasi_aktual'
+    list_lokasi_aktual: 'lokasi_aktual',
+    list_no_aset: 'no_aset'
   };
   const acStates = {};
 
@@ -514,6 +518,31 @@
 
   function normalizeText(value) {
     return (value || '').toString().trim().toUpperCase();
+  }
+
+  function formatNoAset(value) {
+    const raw = normalizeText(value);
+    if (/^\d{1,15}$/.test(raw)) return 'ASSET' + raw;
+    return raw;
+  }
+
+  function normalizeNoAset(value) {
+    return formatNoAset(value);
+  }
+
+  function isValidNoAset(value) {
+    return /^ASSET\d{15}$/.test(normalizeNoAset(value));
+  }
+
+  function updateNoAsetOptions() {
+    const selectedOutlet = (document.getElementById('outlet')?.value || '').trim();
+    const items = selectedOutlet
+      ? lookupAsetr2
+          .filter((item) => normalizeText(item.outlet || '') === normalizeText(selectedOutlet))
+          .map((item) => normalizeText(item.no_aset || ''))
+          .filter(Boolean)
+      : [];
+    populateDatalist('list_no_aset', items);
   }
 
   function findDuplicateRecord(field, value, records) {
@@ -729,6 +758,7 @@
       if (json.status !== 'ok') throw new Error('Gagal memuat data');
 
       lookupR2 = json.lookups?.r2 || [];
+      lookupAsetr2 = json.lookups?.asetr2 || [];
       lookupOutlet = json.lookups?.outlet || [];
       savedRecords = json.data || [];
       const params = json.lookups?.parameter || {};
@@ -748,6 +778,7 @@
       if (rekapFilterEl && rekapAreas.includes(selectedRekapArea)) rekapFilterEl.value = selectedRekapArea;
 
       populateDatalist('list_nopol', lookupR2.map(item => normalizeNoPol(item.no_pol || '')).filter(Boolean));
+      updateNoAsetOptions();
 
       populateSelect('status_kepemilikan', params.status_kepemilikan, '-- Pilih Status Kepemilikan --');
       populateSelect('status_penggunaan', params.status_penggunaan, '-- Pilih Status Penggunaan --');
@@ -781,7 +812,10 @@
       .map(o => o.outlet);
     populateSelect('outlet', filteredOutlets, selectedArea ? '-- Pilih Outlet --' : '-- Pilih Area Terlebih Dahulu --');
     populateDatalist('list_lokasi_aktual', selectedArea ? filteredOutlets : lookupOutlet.map(o => o.outlet));
+    updateNoAsetOptions();
   });
+
+  document.getElementById('outlet').addEventListener('change', updateNoAsetOptions);
 
   document.getElementById('rekapFilterArea').addEventListener('change', function () {
     renderRekapSummary(savedRecords, lookupParams);
@@ -792,6 +826,11 @@
       const upper = (this.value || '').toUpperCase();
       if (this.value !== upper) this.value = upper;
     });
+  });
+
+  document.getElementById('no_aset').addEventListener('input', function () {
+    const formatted = formatNoAset(this.value);
+    if (this.value !== formatted) this.value = formatted;
   });
 
   document.getElementById('no_pol').addEventListener('input', function () {
@@ -813,6 +852,16 @@
     submitBtn.disabled = true;
     submitBtn.textContent = 'Menyimpan...';
     showStatus('Mengirim data ke Google Sheets...', 'loading');
+
+    const noAsetInput = document.getElementById('no_aset');
+    noAsetInput.value = normalizeNoAset(noAsetInput.value);
+    if (!isValidNoAset(noAsetInput.value)) {
+      showStatus('Format No. Aset harus 20 karakter diawali ASSET (contoh: ASSET150311111607057) atau cukup 15 digit angka.', 'error');
+      noAsetInput.focus();
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Simpan';
+      return;
+    }
 
     const noPolInput = document.getElementById('no_pol');
     noPolInput.value = normalizeNoPol(noPolInput.value);
@@ -852,7 +901,7 @@
     const payload = {
       area: document.getElementById('area').value,
       outlet: document.getElementById('outlet').value,
-      no_aset: document.getElementById('no_aset').value.trim(),
+      no_aset: noAsetInput.value,
       no_pol: noPolInput.value,
       merk_tipe: document.getElementById('merk_tipe').value.trim(),
       tahun: document.getElementById('tahun').value.trim(),
@@ -905,7 +954,7 @@
     }
   });
 
-  ['no_pol', 'merk_tipe', 'lokasi_aktual'].forEach(setupAutocomplete);
+  ['no_pol', 'merk_tipe', 'lokasi_aktual', 'no_aset'].forEach(setupAutocomplete);
   window.addEventListener('resize', repositionOpenAcLists);
   window.addEventListener('scroll', repositionOpenAcLists, true);
   if (window.visualViewport) {
