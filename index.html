@@ -107,7 +107,7 @@
   </div>
 
   <div class="card">
-    <div id="statusBar" class="status-bar status-loading">Memuat data dari Google Sheets...</div>
+    <div id="statusBar" class="status-bar status-loading">Memuat data dari Cloud...</div>
 
     <form id="r2Form">
       <!-- 1. Identitas Aset & Lokasi -->
@@ -145,7 +145,7 @@
 
         <div class="form-group">
           <label for="tahun">Tahun <span class="req">*</span></label>
-          <input type="text" id="tahun" placeholder="Contoh: 2021" required />
+          <input type="text" id="tahun" placeholder="Contoh: 2021" maxlength="4" required />
         </div>
 
         <div class="form-group">
@@ -262,7 +262,7 @@
           </tr>
         </thead>
         <tbody id="rekapSummaryBody">
-          <tr><td colspan="5" style="text-align:center;">Memuat data dari Google Sheets...</td></tr>
+          <tr><td colspan="5" style="text-align:center;">Memuat data dari Cloud...</td></tr>
         </tbody>
       </table>
     </div>
@@ -407,7 +407,7 @@
     state.active = -1;
     if (!items.length) {
       if (normalizeAcText(state.input.value) && (AUTOCOMPLETE_OPTIONS[state.input.id] || []).length) {
-       // state.list.innerHTML = '<div class="ac-empty">tidak ada dalam data</div>';
+        state.list.innerHTML = '<div class="ac-empty"></div>';
         state.list.classList.add('open');
         positionAcList(state);
       } else {
@@ -751,7 +751,7 @@
   }
 
   async function loadInitialData() {
-    showStatus('Memuat data dari Google Sheets...', 'loading');
+    showStatus('Memuat data dari Cloud...', 'loading');
     try {
       const res = await fetch(SCRIPT_URL);
       const json = await res.json();
@@ -799,7 +799,7 @@
       statusBar.style.display = 'none';
     } catch (err) {
       console.error(err);
-      showStatus('Gagal memuat data dari Google Sheets.', 'error');
+      showStatus('Gagal memuat data dari Cloud.', 'error');
       const summaryBody = document.getElementById('rekapSummaryBody');
       if (summaryBody) summaryBody.innerHTML = '<tr><td colspan="5" style="text-align:center;">Gagal memuat ringkasan.</td></tr>';
     }
@@ -849,7 +849,7 @@
     e.preventDefault();
     submitBtn.disabled = true;
     submitBtn.textContent = 'Menyimpan...';
-    showStatus('Mengirim data ke Google Sheets...', 'loading');
+    showStatus('Mengirim data ke Cloud...', 'loading');
 
     const noAsetInput = document.getElementById('no_aset');
     noAsetInput.value = normalizeNoAset(noAsetInput.value);
